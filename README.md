@@ -393,7 +393,7 @@ Run on the build machine (Linux x86_64, Ubuntu 24.04, JUCE 9.0.5):
 | Build, GCC 13 and Clang 18 | VST3 + Standalone, no warnings from the project sources |
 | Clean checkout build | `cmake -S . -B build` (fetching JUCE), build, `ctest`: passes |
 | `DLAY_Tests` (release) | 2435 checks, 0 failures |
-| `DLAY_Tests --quick` and the UI script in a Debug build | 1032 and 48 checks, 0 failures, no JUCE assertions |
+| `DLAY_Tests --quick` and the UI script in a Debug build | 1123 and 48 checks, 0 failures, no JUCE assertions |
 | `DLAY_Tests --quick`, `DLAY_Tests --foreign 12000` and the UI script under AddressSanitizer + UBSan (`-DDLAY_SANITIZE=address`) | no reports |
 | `DLAY_Tests --quick` under ThreadSanitizer (`-DDLAY_SANITIZE=thread`) | no reports, including a host thread restoring sessions while audio runs and the message thread reads what the editor shows |
 | `DLAY_HostCheck` | 40 checks, 0 failures: the VST3 scans, processes at 44.1 - 192 kHz, round-trips its state through the VST3 stream, and stays healthy with the editor open while audio runs on another thread and parameters move |
