@@ -6,17 +6,18 @@
 // --set changes a parameter after the preset has loaded (its plain value: --set freeze=1,
 // --set feedback=80), to look at a state no preset happens to be in.
 //
-// Writes advanced.png (the TIME page), space.png, motion.png, simple.png and browser.png, plus
-// one image per MOTION lane with --lanes. With --interact it then drives the interface with
-// simulated mouse gestures (dragging the tape and the orbit radar, the algorithm screen, the
-// pages of the lower card, drawing MOTION curves, typing a value, browsing presets, undo,
-// resizing, every algorithm) and checks that each one does what it should. The exit code is
-// the number of failed checks.
+// Writes advanced.png (the TIME page), space.png, motion.png, simple.png, browser.png and
+// update.png (the notice of a newer version), plus one image per MOTION lane with --lanes.
+// With --interact it then drives the interface with simulated mouse gestures (dragging the
+// tape and the orbit radar, the algorithm screen, the pages of the lower card, drawing MOTION
+// curves, typing a value, browsing presets, undo, resizing, every algorithm) and checks that
+// each one does what it should. The exit code is the number of failed checks.
 
 #include "TestSupport.h"
 #include "PluginEditor.h"
 #include "UI/PresetBrowser.h"
 #include "UI/Theme.h"
+#include "Update/UpdateCheck.h"
 
 using namespace dlaytest;
 
@@ -640,10 +641,11 @@ namespace
             else if (f == 10)   { editor->setAdvancedView (true); editor->showPresetBrowser (true); }
             else if (f == 14)   { save ("browser"); editor->showPresetBrowser (false); editor->showPage (Page::pageSpace); }
             else if (f == 18)   { save ("space"); editor->showPage (Page::pageMotion); }
-            else if (f == 34)   { save ("motion"); editor->showPage (Page::pageTime); }
-            else if (f > 34)
+            else if (f == 34)   { save ("motion"); editor->showPage (Page::pageTime); editor->showUpdateNotice ("1.2.0"); }
+            else if (f == 48)   { save ("update"); editor->showUpdateNotice ({}); }
+            else if (f > 48)
             {
-                const int laneStep = f - 35;
+                const int laneStep = f - 49;
 
                 if (! lanes || laneStep >= dlay::kNumLanes * 12)
                 {
@@ -696,6 +698,9 @@ int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI juceInit;
     const juce::StringArray args (argv + 1, argc - 1);
+
+    // the pictures show the plug-in as it comes: it does not ask the website about updates
+    dlay::update::Checker::offline = true;
 
     if (args.isEmpty())
     {

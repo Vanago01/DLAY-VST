@@ -103,6 +103,18 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure -R DLAY_Tests
 
+      # The update check once more, now also asking the real website, as the plug-in does on
+      # a producer's computer. Its account is in the log of this step ("[live]"). Reported,
+      # not required: the website being down for a moment fails no build.
+      - name: Update check (asks the website)
+        if: runner.os != 'Linux'
+        shell: bash
+        env:
+          DLAY_LIVE_UPDATE_CHECK: "1"
+        run: |
+          tool=$(find build -maxdepth 3 -type f \( -name DLAY_Tests -o -name DLAY_Tests.exe \) | head -1)
+          "$tool" --updates || echo "::warning::the update tests reported a failure (see above)"
+
       # ------------------------------------------------------------------ packages
       # One archive per system: the installer (Windows, macOS) or the plug-in itself
       # (Linux), with INSTALL.txt and the licence next to it.

@@ -23,6 +23,34 @@ Installers for Windows and macOS are free for members of VBEATS: sign in on the 
 website and open the DLAY page. On Linux, or if you would rather build it yourself, the
 source in this repository builds in a few minutes: see [Quick start](#quick-start).
 
+## Updates
+
+When a window of the plug-in opens, it asks the VBEATS website which version is the newest
+(`<site>/api/plugins/dlay/latest`, at most every six hours; the answer is remembered in
+`updates.settings`, next to DLAY's other settings in the `DLAY Audio/DLAY` folder). If the
+website has a newer one for this system, a notice comes down over the echo display:
+
+![The notice of a newer version](docs/dlay-update.png)
+
+**LATER** puts it off for a day. **UPDATE** opens DLAY's page on the website at the download,
+with the steps (download, close the DAW, run the installer; presets and projects stay as they
+are), and the notice stays away for the rest of the session. The question carries nothing
+about the person asking: no account, no computer, no music. Without internet the plug-in
+simply says nothing, and Linux builds do not ask (the website has no Linux installers).
+`DLAY_NO_UPDATE_CHECK=1` in the environment turns the check off altogether.
+
+To publish an update:
+
+1. Raise the version in `CMakeLists.txt`: `project(DLAY VERSION 1.2.0 ...)`.
+2. Push. The workflow builds `DLAY-1.2.0-Windows.zip` and `DLAY-1.2.0-macOS.zip` and keeps
+   them in the draft release.
+3. Upload both to the `dlay` folder of the website's `plugin-files` bucket (Supabase →
+   Storage), names unchanged.
+
+Within a few minutes the website offers the new version, and every copy of DLAY that has the
+update check (1.1.2 and later) shows the notice the next time its window opens. 1.1.1 and
+earlier have no update check: their owners get 1.1.2 the usual way, from the website.
+
 ---
 
 ## Contents
@@ -112,6 +140,7 @@ sudo apt-get install build-essential cmake ninja-build libasound2-dev libx11-dev
 | `DLAY_BUILD_TESTS` | `ON` | Build `DLAY_Tests` and `DLAY_UiSnapshot` |
 | `DLAY_BUILD_HOST_CHECK` | `OFF` | Build `DLAY_HostCheck`, a small VST3 host that validates the built plug-in |
 | `DLAY_ENABLE_LTO` | `OFF` | Link-time optimisation |
+| `DLAY_SITE_URL` | `https://beat-website-q7eq.vercel.app` | The VBEATS website, asked for updates (see [Updates](#updates)) |
 | `DLAY_SANITIZE` | *(empty)* | `address` (AddressSanitizer + UBSan) or `thread` (ThreadSanitizer) for the whole build, JUCE included. For running `DLAY_Tests`, not for releases. GCC / Clang |
 
 A GitHub Actions workflow (`.github/workflows/build.yml`) builds and tests all three
@@ -131,13 +160,20 @@ publishes a release that marks the source code of that version.
 
 | Tool | What it does |
 |---|---|
-| `DLAY_Tests` | Headless DSP and plug-in tests: filter and interpolator accuracy, sample-exact echo timing, block-size independence, every algorithm at 44.1 - 192 kHz, "feedback below 100 % always decays", runaway-feedback protection, loss-free freeze, pitch accuracy and pitch sweeps, resets (nothing of the old tape comes back, and what an erase costs), values that are not numbers in parameters, transport, audio and sessions, bus layouts, bypass, state recall (also from a thread that is not the message thread), the whole preset library (each preset rendered and compared with every other), and sessions and preset files that are damaged or written to do damage (see below). `--quick` skips the long renders, `--perf` prints the CPU cost per algorithm, `--foreign <n>` runs only the damaged-data test with n sessions and n preset files, `--demo <dir>` renders a short musical phrase through a selection of presets, `--render <dir>` renders every factory preset. |
-| `DLAY_UiSnapshot <dir>` | Runs the real editor with audio flowing and writes PNG screenshots. With `--interact` it also drives the interface with simulated mouse gestures and checks the results. Needs a display; use `xvfb-run` on a headless Linux machine. |
+| `DLAY_Tests` | Headless DSP and plug-in tests: filter and interpolator accuracy, sample-exact echo timing, block-size independence, every algorithm at 44.1 - 192 kHz, "feedback below 100 % always decays", runaway-feedback protection, loss-free freeze, pitch accuracy and pitch sweeps, resets (nothing of the old tape comes back, and what an erase costs), values that are not numbers in parameters, transport, audio and sessions, bus layouts, bypass, state recall (also from a thread that is not the message thread), the whole preset library (each preset rendered and compared with every other), and sessions and preset files that are damaged or written to do damage (see below). `--quick` skips the long renders, `--perf` prints the CPU cost per algorithm, `--foreign <n>` runs only the damaged-data test with n sessions and n preset files, `--demo <dir>` renders a short musical phrase through a selection of presets, `--render <dir>` renders every factory preset, `--updates` runs only the update check (see below). |
+| `DLAY_UiSnapshot <dir>` | Runs the real editor with audio flowing and writes PNG screenshots (the update notice too). With `--interact` it also drives the interface with simulated mouse gestures and checks the results. Needs a display; use `xvfb-run` on a headless Linux machine. |
 | `DLAY_HostCheck <DLAY.vst3>` | Loads the built VST3 through JUCE's hosting code, like a DAW: scan, parameters, processing at several rates and block sizes, state through the VST3 stream, and the editor open while audio runs on another thread. |
 
 ```bash
 ctest --test-dir build --output-on-failure
 ```
+
+The update check is tested against a small web server of the test's own: what is asked and
+sent, what is remembered, LATER and UPDATE, answers that are not answers, that closing the
+last window calls a question off at once, and the notice in the real window (it comes, steps
+aside for the preset library, goes with LATER and comes back a day later). With
+`DLAY_LIVE_UPDATE_CHECK=1` in the environment `DLAY_Tests --updates` also asks the real
+website (Windows and macOS; the workflow does, and reports the answer in its log).
 
 ## Using DLAY
 
@@ -270,7 +306,8 @@ Source/
     SpectralProcessor.h    STFT per-bin delay
   Motion/                  MOTION lanes and curve model
   Presets/                 preset manager and factory library
-  UI/                      theme, controls, echo visualizer, MOTION editor, preset browser
+  UI/                      theme, controls, echo visualizer, MOTION editor, preset browser, update notice
+  Update/                  asks the VBEATS website for the newest version and remembers the answer
 Tests/                     test runner, UI snapshot tool, host validator
 Assets/Fonts/              embedded typefaces (SIL OFL)
 ```
@@ -355,7 +392,7 @@ Run on the build machine (Linux x86_64, Ubuntu 24.04, JUCE 9.0.5):
 |---|---|
 | Build, GCC 13 and Clang 18 | VST3 + Standalone, no warnings from the project sources |
 | Clean checkout build | `cmake -S . -B build` (fetching JUCE), build, `ctest`: passes |
-| `DLAY_Tests` (release) | 2344 checks, 0 failures |
+| `DLAY_Tests` (release) | 2435 checks, 0 failures |
 | `DLAY_Tests --quick` and the UI script in a Debug build | 1032 and 48 checks, 0 failures, no JUCE assertions |
 | `DLAY_Tests --quick`, `DLAY_Tests --foreign 12000` and the UI script under AddressSanitizer + UBSan (`-DDLAY_SANITIZE=address`) | no reports |
 | `DLAY_Tests --quick` under ThreadSanitizer (`-DDLAY_SANITIZE=thread`) | no reports, including a host thread restoring sessions while audio runs and the message thread reads what the editor shows |

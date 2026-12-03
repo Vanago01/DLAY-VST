@@ -3,6 +3,8 @@
 #include "UI/EchoVisualizer.h"
 #include "UI/MotionEditor.h"
 #include "UI/PresetBrowser.h"
+#include "UI/UpdateNotice.h"
+#include "Update/UpdateCheck.h"
 
 using namespace dlay;
 using namespace dlay::ui;
@@ -521,7 +523,8 @@ namespace
 // ============================================================================
 //  Content: everything, in design units
 // ============================================================================
-class DlayAudioProcessorEditor::Content : public juce::Component
+class DlayAudioProcessorEditor::Content : public juce::Component,
+                                          private juce::ChangeListener
 {
 public:
     Content (DlayAudioProcessorEditor& e, DlayAudioProcessor& p)
@@ -718,6 +721,21 @@ public:
         addChildComponent (browser);
         browser.onClose = [this] { showBrowser (false, false); };
 
+        // ---- a newer version on the website: a notice comes down over the top of the display
+        addChildComponent (notice);
+        notice.setComponentID ("updateNotice");
+        notice.onLater = [this] { updates->later(); };
+        notice.onUpdate = [this]
+        {
+            if (dlay::update::isVersion (notice.version()))
+                dlay::update::updatePage (notice.version()).launchInDefaultBrowser();
+
+            updates->updateChosen();
+        };
+
+        updates->addChangeListener (this);
+        updates->windowOpened();
+
         setOpaque (true);
 
         pMode      = apvts.getRawParameterValue (id::mode);
@@ -735,6 +753,12 @@ public:
         dockTabs.setIndex (page, false);
 
         refreshDynamicState (true);
+        refreshNotice();
+    }
+
+    ~Content() override
+    {
+        updates->removeChangeListener (this);
     }
 
     // ------------------------------------------------------------------------
@@ -774,6 +798,15 @@ public:
             browser.toFront (false);
             browser.prepareToShow (focusSave);
         }
+
+        refreshNotice();        // (out of the way of the library while it is open)
+    }
+
+    /** For the snapshot tool: the notice, as if the website had this version. */
+    void forceNotice (const juce::String& version)
+    {
+        forcedNotice = version;
+        refreshNotice();
     }
 
     // ------------------------------------------------------------------------
@@ -782,6 +815,7 @@ public:
         auto& vis = proc.engine.visual;
 
         visualizer.tick (dt);
+        notice.tick (dt);
 
         if (isAdvanced && page == pageMotion)
             motion.tick (dt);
@@ -951,6 +985,9 @@ public:
         dockCard   = { 12, 478, W - 24, 230 };
 
         visualizer.setBounds (screenCard.reduced (5));
+        // (the card as far from the top of the display as from its sides)
+        notice.setTopLeftPosition (screenCard.getCentreX() - UpdateNotice::kWidth / 2,
+                                   screenCard.getY() + 20 - (UpdateNotice::kMargin - UpdateNotice::kLift));
         motion.setBounds (dockCard);
         browser.setBounds (0, 64, W, getHeight() - 64);
 
@@ -1044,6 +1081,18 @@ public:
 
 private:
     // ------------------------------------------------------------------------
+    void changeListenerCallback (juce::ChangeBroadcaster*) override     { refreshNotice(); }
+
+    void refreshNotice()
+    {
+        const auto version = forcedNotice.isNotEmpty() ? forcedNotice : updates->announce();
+
+        if (version.isEmpty() || browser.isVisible())
+            notice.hide();
+        else
+            notice.show (version, dlay::update::Checker::running());
+    }
+
     static juce::Rectangle<float> headerIn (juce::Rectangle<int> card)
     {
         return juce::Rectangle<float> ((float) card.getX() + 18.0f, (float) card.getY() + 12.0f, (float) card.getWidth() - 36.0f, 16.0f);
@@ -1273,6 +1322,11 @@ private:
     PresetBrowser browser;
     TimeReadout timeReadout;
 
+    // a newer version on the website
+    juce::SharedResourcePointer<dlay::update::Checker> updates;      // one for every open window
+    UpdateNotice notice;
+    juce::String forcedNotice;
+
     std::atomic<float>* pMode = nullptr, *pSync = nullptr, *pOrbitSync = nullptr, *pResonance = nullptr;
 
     juce::Image faceplate;
@@ -1396,6 +1450,11 @@ void DlayAudioProcessorEditor::showPage (int pageIndex)
 void DlayAudioProcessorEditor::showMotionLane (int laneIndex)
 {
     content->showLane (laneIndex);
+}
+
+void DlayAudioProcessorEditor::showUpdateNotice (const juce::String& version)
+{
+    content->forceNotice (version);
 }
 
 void DlayAudioProcessorEditor::paint (juce::Graphics& g)

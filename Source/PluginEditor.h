@@ -46,6 +46,9 @@ public:
     /** Turns the lower card to MOTION and selects the lane shown there (0..5). */
     void showMotionLane (int laneIndex);
 
+    /** The notice of a newer version, as if the website had this one (empty: as it really is). */
+    void showUpdateNotice (const juce::String& version);
+
 private:
     class Content;
 

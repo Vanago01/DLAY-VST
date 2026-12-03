@@ -10,7 +10,7 @@ if(APPLE)
     set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Universal binary")
 endif()
 
-project(DLAY VERSION 1.1.1 LANGUAGES C CXX)
+project(DLAY VERSION 1.1.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,6 +31,10 @@ option(DLAY_BUILD_TESTS  "Build the headless DSP/preset test runner and the UI s
 option(DLAY_ENABLE_LTO   "Link-time optimisation for release builds"                          OFF)
 option(DLAY_COPY_PLUGIN  "Copy built plugins into the user's plugin folders after building"   OFF)
 option(DLAY_BUILD_HOST_CHECK "Build the host-side validator that loads the built VST3 like a DAW would" OFF)
+
+# The VBEATS website. When a window of the plug-in opens, it asks <site>/api/plugins/dlay/latest
+# which version is the newest (Source/Update), and its UPDATE key opens <site>/plugins/dlay.
+set(DLAY_SITE_URL "https://beat-website-q7eq.vercel.app" CACHE STRING "The VBEATS website, asked for updates")
 
 set(DLAY_JUCE_TAG  "9.0.5" CACHE STRING "JUCE git tag to fetch")
 set(DLAY_JUCE_PATH ""      CACHE PATH   "Use a local JUCE checkout instead of fetching one")
@@ -124,7 +128,8 @@ target_compile_definitions(DLAY PUBLIC
     JUCE_DISPLAY_SPLASH_SCREEN=0
     JUCE_REPORT_APP_USAGE=0
     JUCE_STRICT_REFCOUNTEDPOINTER=1
-    DLAY_VERSION_STRING="${PROJECT_VERSION}")
+    DLAY_VERSION_STRING="${PROJECT_VERSION}"
+    DLAY_SITE_URL="${DLAY_SITE_URL}")
 
 target_link_libraries(DLAY
     PRIVATE

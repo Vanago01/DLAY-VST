@@ -1,5 +1,5 @@
-DLAY 1.1.1 - installing
-=======================
+DLAY - installing
+=================
 
 DLAY is an effect plug-in (VST3 on every system, Audio Unit on the Mac) and a standalone
 app. This archive holds the installer for one system; use the section for yours.
@@ -45,6 +45,8 @@ Copy   VST3/DLAY.vst3   to   ~/.vst3/   and rescan. The standalone is   Standalo
 
 UPDATING FROM AN EARLIER VERSION
 --------------------------------
+When a newer version is out, DLAY tells you as you open it: LATER reminds you the next
+day, UPDATE opens the download on the VBEATS website.
 Close your DAW and run the installer of the new version. It replaces the old one, also a
 copy that was put in place by hand. Projects and presets made with the earlier version
 open as before. The version number is shown at the top right of the plug-in, next to the
